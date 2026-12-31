@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#030a14">
+<title>Edith</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; height:100dvh; display:flex; flex-direction:column; color:#d9f6ff;
+         font-family:system-ui,sans-serif;
+         background:radial-gradient(circle at 50% 0,#0c2a45,#030a14 60%); }
+  header { text-align:center; padding:10px 10px 4px; }
+  #status { display:flex; justify-content:space-between; font-size:12px; color:#6fa9c4; }
+  #inti { width:96px; height:96px; margin:4px auto; border-radius:50%; position:relative;
+          border:2px solid #38d9ff55; box-shadow:0 0 25px #38d9ff66, inset 0 0 25px #38d9ff44; }
+  #inti::before { content:""; position:absolute; inset:8px; border-radius:50%;
+          border:3px dashed #38d9ff; animation:putar 9s linear infinite; }
+  #inti::after { content:""; position:absolute; inset:28px; border-radius:50%;
+          background:#38d9ff; box-shadow:0 0 25px #38d9ff; animation:napas 3s ease-in-out infinite; }
+  #inti.aktif::before { animation-duration:1.2s; }
+  #inti.aktif::after { animation-duration:.5s; }
+  @keyframes putar { to { transform:rotate(360deg); } }
+  @keyframes napas { 50% { transform:scale(.7); opacity:.6; } }
+  h1 { margin:2px 0; font-size:18px; letter-spacing:8px; color:#38d9ff; }
+  #chat { flex:1; min-height:0; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:8px; }
+  .pesan { flex-shrink:0; max-width:85%; align-self:flex-start; padding:9px 13px; border-radius:4px 14px 14px 14px;
+           background:#38d9ff14; border:1px solid #38d9ff44; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .saya { align-self:flex-end; border-radius:14px 4px 14px 14px; background:#1565c0aa; }
+  a.pesan { color:#38d9ff; }
+  #pintas { display:flex; gap:6px; overflow-x:auto; padding:6px 10px; flex-shrink:0; }
+  button { border:1px solid #38d9ff77; background:#38d9ff1a; color:#d9f6ff; border-radius:20px;
+           padding:8px 13px; white-space:nowrap; font-size:14px; }
+  form { display:flex; gap:6px; padding:6px 10px 12px; }
+  input { flex:1; min-width:0; padding:12px; border-radius:24px; border:1px solid #38d9ff77;
+          background:#06182a; color:#fff; font-size:16px; }
+
+  /* ---- Gaya HUD ---- */
+  body::before { content:""; position:fixed; inset:0; pointer-events:none; z-index:-1;
+    background:linear-gradient(#38d9ff0d 1px,transparent 1px) 0 0/28px 28px,
+               linear-gradient(90deg,#38d9ff0d 1px,transparent 1px) 0 0/28px 28px; }
+  body { isolation:isolate; }
+  header { border-bottom:1px solid #38d9ff33; }
+  #status { font-family:monospace; letter-spacing:1px; }
+  #inti { box-shadow:0 0 0 6px #030a14, 0 0 0 7px #38d9ff44, 0 0 30px #38d9ff66, inset 0 0 25px #38d9ff44; }
+  .pesan { background:#1976d233; border-color:#4fb8ff88; box-shadow:0 0 10px #1976d244, inset 0 0 12px #38d9ff14; }
+  .saya { background:linear-gradient(135deg,#1565c0,#0d47a1); }
+  .gel { display:flex; align-items:center; justify-content:center; gap:3px; height:22px; }
+  .gel i { width:3px; border-radius:2px; background:#38d9ff; box-shadow:0 0 6px #38d9ff; }
+  .gel i:nth-child(1), .gel i:nth-child(5) { height:7px; }
+  .gel i:nth-child(2), .gel i:nth-child(4) { height:14px; }
+  .gel i:nth-child(3) { height:21px; }
+  #mik, #suara { flex-shrink:0; width:48px; height:48px; padding:0; border-radius:50%; }
+  #suara .gel { gap:2px; }
+  #suara .gel i { width:2px; }
+  #suara .gel i:nth-child(odd) { height:16px; }
+  #suara .gel i:nth-child(even) { height:8px; }
+  body:not(.suara) #suara { opacity:.45; }
+  body:not(.suara) #suara .gel i { height:3px; box-shadow:none; }
+  #gelombang { display:flex; align-items:center; justify-content:center; gap:3px; height:0; overflow:hidden;
+    flex-shrink:0; transition:height .25s; }
+  #gelombang i { width:3px; height:6px; border-radius:2px; background:#38d9ff; box-shadow:0 0 8px #38d9ff; }
+  body.dengar #gelombang, body.bicara #gelombang { height:42px; }
+  body.dengar #gelombang i, body.dengar #mik .gel i, body.bicara #gelombang i, body.bicara #suara .gel i {
+    animation:ombak .7s ease-in-out infinite alternate; }
+  body.dengar #mik, body.bicara #suara { box-shadow:0 0 18px #38d9ff; }
+  @keyframes ombak { from { transform:scaleY(.4); } to { transform:scaleY(1.8); } }
+  #gelombang i { --t:1; }
+  .pesan.dua { padding:0; min-width:70%; }
+  .dua div { padding:9px 13px; }
+  .dua small { display:block; font-size:11px; color:#8fc9e8; margin-bottom:2px; }
+  .dua div + div { border-top:1px solid #4fb8ff66; background:#38d9ff1f; }
+  .pilihan { display:flex; flex-wrap:wrap; gap:8px; flex-shrink:0; }
+  body.terkunci #pintas, body.terkunci #mik, body.terkunci #suara { visibility:hidden; }
+</style>
+</head>
+<body>
+<header>
+  <div id="status"><span id="waktu"></span><span id="sinyal"></span></div>
+  <div id="inti"></div>
+  <h1>E.D.I.T.H</h1>
+</header>
+<div id="chat"></div>
+<div id="gelombang"></div>
+<div id="pintas"></div>
+<form id="form">
+  <button type="button" id="suara" aria-label="Suara Edith"><span class="gel"><i></i><i></i><i></i><i></i><i></i></span></button>
+  <input id="teks" placeholder="Perintah..." autocomplete="off">
+  <button type="button" id="mik" aria-label="Bicara ke Edith"><span class="gel"><i></i><i></i><i></i><i></i><i></i></span></button>
+  <button>➤</button>
+</form>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const chat = $("chat"), teks = $("teks"), inti = $("inti");
+
+// ---------- Ingatan (hanya di HP ini) ----------
+let data = { nama: "", ingatan: [], tugas: [] };
+try { data = Object.assign(data, JSON.parse(localStorage.getItem("edith"))); } catch (e) {}
+function simpan() { try { localStorage.setItem("edith", JSON.stringify(data)); } catch (e) {} }
+function kunci() { try { return localStorage.getItem("edith-kunci") || ""; } catch (e) { return ""; } }
+
+// ---------- Tampilan ----------
+function elemen(tag, isi, kelas) {
+  const el = document.createElement(tag);
+  el.textContent = isi;
+  el.className = "pesan " + (kelas || "");
+  chat.appendChild(el);
+  chat.scrollTop = chat.scrollHeight;
+  return el;
+}
+let bersuara = false;
+// Rapikan teks supaya enak diucapkan (tulisan di layar tidak berubah)
+function ucapan(isi) {
+  return isi
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/\p{Extended_Pictographic}|\uFE0F|[●○*#_]/gu, "")
+    .replace(/(\d+)\.(\d+)\.(\d+)/g, "$1:$2:$3")
+    .replace(/(\d)\.(\d+)(?=\s*(°|mm|km))/g, "$1 koma $2")
+    .replace(/°C/g, " derajat celsius")
+    .replace(/km\/jam/g, "kilometer per jam")
+    .replace(/(\d)\s*mm\b/g, "$1 milimeter")
+    .replace(/%/g, " persen")
+    .replace(/\bHP\b/g, "ha pe")
+    .replace(/\bAI\b/g, "a i")
+    .replace(/\bAPI key\b/gi, "kunci a pe i")
+    .replace(/([^.!?:,\s])[ \t]*\n/g, "$1.\n");
+}
+function pilihSuara(bahasa) {
+  const pola = bahasa.startsWith("en") ? /^en([-_]|$)/i : /^(id|in)([-_]|$)/i;
+  const semua = speechSynthesis.getVoices().filter((v) => pola.test(v.lang));
+  return semua.find((v) => /natural|online|google/i.test(v.name)) || semua[0];
+}
+// ---------- Mode terjemah ----------
+let mode = null; // null, "pilih", "en" (ke Inggris), "id" (ke Indonesia)
+function tombolPilihan(daftar) {
+  const kotak = document.createElement("div");
+  kotak.className = "pilihan";
+  daftar.forEach(([label, perintah]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = label; b.onclick = () => proses(perintah);
+    kotak.appendChild(b);
+  });
+  chat.appendChild(kotak);
+  chat.scrollTop = chat.scrollHeight;
+}
+function mulaiTerjemah() {
+  mode = "pilih";
+  balas("Mau terjemahkan ke arah mana, L?");
+  tombolPilihan([["Indonesia → Inggris", "1"], ["Inggris → Indonesia", "2"], ["Batal", "selesai"]]);
+}
+function kartu(atas, bawah, ke) {
+  const k = document.createElement("div");
+  k.className = "pesan dua";
+  [[ke === "en" ? "Indonesia" : "Inggris", atas], [ke === "en" ? "Inggris" : "Indonesia", bawah]].forEach(([judul, isi]) => {
+    const bagian = document.createElement("div");
+    const label = document.createElement("small");
+    label.textContent = judul;
+    const tulisan = document.createElement("span");
+    tulisan.textContent = isi;
+    bagian.appendChild(label); bagian.appendChild(tulisan);
+    k.appendChild(bagian);
+  });
+  chat.appendChild(k);
+  chat.scrollTop = chat.scrollHeight;
+}
+// Mengembalikan true kalau pesan sudah ditangani mode terjemah
+async function modeTerjemah(isi) {
+  const p = isi.toLowerCase().replace(/[?!.]+$/, "");
+  if (/^(terjemah|terjemahkan|penerjemah)$/.test(p)) { elemen("div", isi, "saya"); mulaiTerjemah(); return true; }
+  if (!mode) return false;
+  if (p === "selesai" || p === "batal") { mode = null; balas("Mode terjemah ditutup, L."); return true; }
+  if (mode === "pilih") {
+    if (p === "1") mode = "en";
+    else if (p === "2") mode = "id";
+    else { balas("Pilih dulu, L: 1 ke Inggris, 2 ke Indonesia."); return true; }
+    balas("Siap. Ketik atau ucapkan kalimatnya. Kalau sudah, tekan Selesai.");
+    tombolPilihan([["Ganti arah", "terjemah"], ["Selesai", "selesai"]]);
+    return true;
+  }
+  const hasil = await terjemah(isi, mode);
+  if (typeof hasil === "string") { elemen("div", isi, "saya"); balas(hasil); return true; }
+  kartu(isi, hasil.teks, mode);
+  bicara(hasil.teks, hasil.bahasa);
+  return true;
+}
+
+function bicara(isi, bahasa = "id-ID") {
+  if (!bersuara || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const suara = pilihSuara(bahasa);
+  // Diucapkan per kalimat supaya ada jeda
+  const kalimat = (bahasa.startsWith("en") ? isi : ucapan(isi)).split(/(?<=[.!?])\s+|\n+/).filter((k) => k.trim());
+  kalimat.forEach((k, i) => {
+    const u = new SpeechSynthesisUtterance(k.trim());
+    u.lang = bahasa;
+    if (suara) u.voice = suara;
+    u.rate = 1.05;
+    u.onstart = () => { inti.classList.add("aktif"); document.body.classList.add("bicara"); };
+    if (i === kalimat.length - 1) u.onend = u.onerror = () => { inti.classList.remove("aktif"); document.body.classList.remove("bicara"); };
+    speechSynthesis.speak(u);
+  });
+}
+function balas(isi) {
+  const h = typeof isi === "string" ? { teks: sesi === "L" ? isi : isi.replace(/,\s*L\b/g, "").replace(/^L, /, "") } : isi;
+  elemen("div", h.teks);
+  bicara(h.teks, h.bahasa);
+}
+function buka(label, url, otomatis) {
+  const a = elemen("a", "👉 " + label);
+  a.href = url; a.target = "_blank"; a.rel = "noopener";
+  if (otomatis) setTimeout(() => location.href = url, 1500);
+}
+const cariGoogle = (q) => "https://www.google.com/search?q=" + encodeURIComponent(q);
+
+// ---------- Timer ----------
+function timer(angka, satuan) {
+  const detik = angka * (satuan === "detik" ? 1 : satuan === "menit" ? 60 : 3600);
+  if (detik > 86400) return "Maksimal 24 jam ya.";
+  const id = setTimeout(() => {
+    timerAktif = timerAktif.filter((x) => x !== id);
+    balas("⏰ L, waktunya habis. (" + angka + " " + satuan + ")");
+    if (navigator.vibrate) navigator.vibrate([500, 200, 500]);
+  }, detik * 1000);
+  timerAktif.push(id);
+  return "Timer jalan, L. Edith jangan ditutup, ya.";
+}
+
+// ---------- Kalkulator ----------
+function hitung(rumus) {
+  const r = rumus.replace(/x/gi, "*").replace(/:/g, "/").replace(/,/g, ".");
+  if (!/^[\d\s+\-*\/().]+$/.test(r) || r.includes("**")) return "Rumusnya hanya boleh angka dan + - x : ( )";
+  try {
+    const hasil = Function('"use strict"; return (' + r + ')')();
+    return Number.isFinite(hasil) ? "Hasilnya " + Math.round(hasil * 1e8) / 1e8 : "Tidak bisa dihitung.";
+  } catch (e) { return "Rumusnya belum pas, L. Coba cek lagi."; }
+}
+
+// ---------- Cuaca (Open-Meteo, tanpa kunci) ----------
+async function cuaca(kota) {
+  try {
+    const g = await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=id&name=" + encodeURIComponent(kota))).json();
+    const t = g.results && g.results[0];
+    if (!t) return "Kota " + kota + " tidak ketemu.";
+    const c = await (await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + t.latitude + "&longitude=" + t.longitude +
+      "&current=weather_code,temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m")).json();
+    const s = c.current;
+    const komentar = s.precipitation > 0 ? "Sedang hujan, L. Kalau bisa, tunggu reda dulu."
+      : s.temperature_2m >= 31 ? "Hari ini panas, L. Minum yang cukup, ya."
+      : s.weather_code >= 2 ? "Sepertinya mendung, L. Payungnya disiapkan saja."
+      : "Langitnya cerah, L. Sesekali lihat ke luar, ya.";
+    return "🌤 " + t.name + ": " + s.temperature_2m + "°C, lembap " + s.relative_humidity_2m +
+      "%, hujan " + s.precipitation + " mm, angin " + s.wind_speed_10m + " km/jam.\n" + komentar + "\nSumber: Open-Meteo";
+  } catch (e) { return "Maaf, L, aku belum bisa melihat cuacanya."; }
+}
+
+// ---------- Penerjemah (MyMemory, tanpa kunci) ----------
+async function terjemah(teksAsli, ke) {
+  if (new TextEncoder().encode(teksAsli).length > 500) return "Kalimatnya kepanjangan, L. Potong jadi lebih pendek, ya.";
+  const pasangan = ke === "en" ? "id|en" : "en|id";
+  try {
+    const d = await (await fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(teksAsli) + "&langpair=" + pasangan)).json();
+    if (Number(d.responseStatus) !== 200 || !d.responseData || !d.responseData.translatedText)
+      return "Penerjemahnya sedang tidak bisa, L. Mungkin jatah hari ini habis.";
+    const kotak = document.createElement("textarea");
+    kotak.innerHTML = d.responseData.translatedText; // ubah &#39; jadi tanda petik
+    return { teks: kotak.value, bahasa: ke === "en" ? "en-US" : "id-ID" };
+  } catch (e) { return "Aku sedang tidak terhubung, L. Terjemahan butuh internet."; }
+}
+
+// ---------- AI ----------
+async function tanyaAI(pertanyaan) {
+  if (!kunci()) {
+    tanya = { batal: "Baik, L.", ya: () => { buka("Cari " + pertanyaan, cariGoogle(pertanyaan)); return "Ini hasil yang kutemukan, L."; } };
+    return "Untuk itu aku butuh AI, L. Mau kucarikan saja? Jawab ya atau tidak.";
+  }
+  const parts = [{ text: "Kamu Edith, asisten pribadi yang hangat. Panggil pengguna L. Bahasa Indonesia santai tapi sopan, maksimal 2 kalimat, tanpa markdown. Jujur kalau tidak tahu. Jangan bercanda untuk hal serius.\n\n" + pertanyaan }];
+  inti.classList.add("aktif");
+  try {
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": kunci() },
+      body: JSON.stringify({ contents: [{ parts }] })
+    });
+    const d = await r.json();
+    if (!r.ok) return "AI gagal: " + ((d.error && d.error.message) || r.status);
+    const c = d.candidates && d.candidates[0];
+    return ((c && c.content && c.content.parts) || []).map((x) => x.text || "").join("") || "AI tidak memberi jawaban.";
+  } catch (e) {
+    return "AI tidak bisa dihubungi. Cek internetmu.";
+  } finally { inti.classList.remove("aktif"); }
+}
+
+// ---------- Perintah ----------
+const BANTUAN = `OBROLAN: halo, siapa kamu, siapa aku
+INGATAN: ingat ..., apa yang kamu ingat, lupakan 1, lupakan semua
+SAMPAH: lihat sampah, pulihkan, hapus permanen
+TUGAS: tugas beli susu, daftar tugas, selesai 1
+WAKTU: jam, tanggal, timer 5 menit, batal timer
+ALAT: hitung 25x4, cuaca Jakarta, status
+TERJEMAH: ketik terjemah, pilih arah, lalu ketik kalimatnya
+WEB: cari ...
+AI: pasang kunci, hapus kunci, atau tanya bebas
+LAIN: kunci, rencana, bersihkan
+(Urusan HP seperti senter, telepon, alarm, dan buka aplikasi: panggil Ella.)`;
+
+const RENCANA = `✅ Tahap 1: chat, ingatan, suara
+✅ Tahap 2: tampilan HUD, tugas, timer, hitung, cuaca
+✅ Tahap 3: PIN, mode tamu, sampah, penerjemah, gaya bicara
+⏳ Tahap 4: ikon dan mode offline
+⏳ Tahap 5: bungkus jadi APK
+🔒 Batas web: tidak bisa jalan di latar belakang, dipanggil saat layar mati, atau mengatur aplikasi lain. Urusan HP (senter, alarm, buka aplikasi) diserahkan ke Ella.
+⛔ Tidak dibuat: menyadap, melacak orang, meretas, senjata.`;
+
+// ---------- Gaya bicara Edith ----------
+const acakPilih = (d) => d[Math.floor(Math.random() * d.length)];
+const SAPAAN = {
+  pagi: ["Selamat pagi, L. Tidurmu nyenyak?", "Pagi, L. Edith sudah siap menemani.", "Hari baru, L. Kita mulai pelan-pelan saja, ya."],
+  siang: ["Selamat siang, L. Sudah makan?", "Siang, L. Jangan lupa minum, ya.", "Halo, L. Ada yang bisa kubantu siang ini?"],
+  sore: ["Selamat sore, L. Hari ini berat, atau menyenangkan?", "Sore, L. Kamu sudah berusaha hari ini.", "Halo, L. Mau cek sisa tugas?"],
+  malam: ["Selamat malam, L. Aku senang kamu mampir.", "Malam, L. Ada yang mau diingat untuk besok?", "Sudah larut, L. Setelah ini istirahat, ya."]
+};
+function sapaan() {
+  const j = new Date().getHours();
+  return acakPilih(SAPAAN[j >= 4 && j < 11 ? "pagi" : j >= 11 && j < 15 ? "siang" : j >= 15 && j < 18 ? "sore" : "malam"]);
+}
+let timerAktif = [], tanya = null; // tanya: menunggu jawaban "ya"
+const SEBULAN = 30 * 24 * 60 * 60 * 1000;
+function bersihkanSampah() {
+  data.sampah = (data.sampah || []).filter((s) => Date.now() - s.waktu < SEBULAN);
+  simpan();
+}
+function buang(jenis, daftar) { daftar.forEach((isi) => data.sampah.push({ jenis, isi, waktu: Date.now() })); }
+
+// Perintah khusus L. Mengembalikan undefined kalau bukan bagiannya.
+function khususL(p, asli) {
+  let m;
+  bersihkanSampah();
+  const menunggu = tanya;
+  tanya = null;
+  if (menunggu) {
+    // Pakai teks asli (bukan hasil rapikan), karena "ya" sendirian bisa terbuang sebagai kata pengisi
+    if (/^(ya|iya|yes|y)$/.test(asli)) return menunggu.ya();
+    if (/^(tidak|enggak|gak|nggak|ga|batal|no)$/.test(asli)) return menunggu.batal;
+    // jawaban tidak jelas dianggap batal, lalu diproses seperti biasa
+  }
+  if (/(bunuh diri|ingin mati|mau mati|akhiri hidup)/.test(p))
+    return "L, aku ingin kamu aman. Tolong hubungi 112 sekarang atau minta orang terdekat menemanimu. Jangan sendirian dulu.";
+  if (/^(darurat|tolong aku)/.test(p)) return "L, segera hubungi 112 atau orang terdekat.";
+  if (/(aku )?(sedih|capek|lelah)/.test(p) && !/^(ingat|tugas|cari)/.test(p))
+    return "Aku dengar, L. Kalau berat, cerita juga ke orang yang kamu percaya, ya.";
+  if (/^(aku )?(senang|bahagia)( banget| sekali)?$/.test(p)) return "Aku ikut senang, L. Ceritakan, dong.";
+  // Buang basa-basi di depan ("oke", "baik", "iya") supaya ucapan singkat tetap kena,
+  // tapi tidak dipakai untuk "oke" / "ok" sendirian (itu dicek terpisah di bawah).
+  const inti2 = p.replace(/^(oke?|okay|baik|sip|siap|iya|yaudah|yauda)[\s,]+/, "");
+  if (/^(te?rima\s*kasih|trim+a?\s*kasih|makasih|trims?|mksh|thanks?|thank\s*you|thx)(\s*edith)?$/.test(inti2))
+    return acakPilih(["Sama-sama, L.", "Dengan senang hati."]);
+  if (/^(maaf|sorry|sorii|maap)(\s*edith)?$/.test(inti2)) return "Tidak apa-apa, L.";
+  if (/^(kamu\s*)?(hebat|keren|pintar|bagus|mantap|top|gokil)(\s*banget|\s*sekali)?(\s*edith)?$/.test(inti2))
+    return "Terima kasih, L. Aku jadi semangat.";
+  if (/^(dadah|bye|sampai\s*(jumpa|nanti)|daag)(\s*edith)?$/.test(inti2)) return "Sampai nanti, L. Hati-hati, ya.";
+  if (/^((aku\s*)?mau\s*tidur|selamat\s*tidur|good\s*ni?ght|gn)(\s*edith)?$/.test(inti2))
+    return "Selamat tidur, L. Istirahat yang nyenyak.";
+  if (/^(ok|oke|okay|sip|siap)$/.test(p)) return "Baik, L.";
+  if (/^(aku )?bosan$/.test(p)) return "Mau dengar saran, L? Jalan sebentar atau minum dulu.";
+  if (p === "batal timer") {
+    if (!timerAktif.length) return "Tidak ada timer yang jalan, L.";
+    timerAktif.forEach(clearTimeout); timerAktif = [];
+    return "Baik, L. Timernya kuhentikan.";
+  }
+  if ((m = p.match(/^lupakan (\d+)$/))) {
+    if (m[1] < 1 || m[1] > data.ingatan.length) return "Nomor itu tidak ada, L.";
+    buang("ingatan", data.ingatan.splice(m[1] - 1, 1)); simpan();
+    return "Sudah kupindahkan ke sampah, L.";
+  }
+  if (p === "lupakan semua") {
+    if (!data.ingatan.length && !data.tugas.length) return "Belum ada yang kusimpan, L.";
+    tanya = { batal: "Baik, semuanya tetap tersimpan.", ya: () => {
+      buang("ingatan", data.ingatan); buang("tugas", data.tugas);
+      data.ingatan = []; data.tugas = []; simpan();
+      return "Sudah kupindahkan ke sampah, L.";
+    } };
+    return "Yakin, L? Masih bisa dikembalikan selama 30 hari. Jawab ya atau tidak.";
+  }
+  if (p === "lihat sampah")
+    return data.sampah.map((s) => "• " + s.isi + " (" + s.jenis + ", sisa " + Math.ceil((s.waktu + SEBULAN - Date.now()) / 86400000) + " hari)").join("\n") || "Sampahnya kosong, L.";
+  if (p === "pulihkan") {
+    if (!data.sampah.length) return "Tidak ada yang bisa dikembalikan, L.";
+    data.sampah.forEach((s) => (s.jenis === "tugas" ? data.tugas : data.ingatan).push(s.isi));
+    data.sampah = []; simpan();
+    return "Sudah kembali, L.";
+  }
+  if (p === "hapus permanen") {
+    if (!data.sampah.length) return "Sampahnya kosong, L.";
+    tanya = { batal: "Baik, tetap di sampah.", ya: () => { data.sampah = []; simpan(); return "Sudah kuhapus, L."; } };
+    return "Yang ini hilang selamanya, L. Yakin? Jawab ya atau tidak.";
+  }
+}
+
+// ---------- Perapi kalimat (belum final, masih eksperimen) ----------
+// Menormalkan ejaan/singkatan supaya kata kunci lebih lentur, tanpa mengubah yang tampil di layar
+const GANTI_KATA = {
+  gimana: "bagaimana", gimna: "bagaimana", bagaiman: "bagaimana", bgmn: "bagaimana", gmn: "bagaimana",
+  udh: "sudah", udah: "sudah", dah: "sudah",
+  yg: "yang", krn: "karena", karna: "karena",
+  gak: "tidak", ga: "tidak", enggak: "tidak", nggak: "tidak", gk: "tidak",
+  aja: "saja", doang: "saja",
+  blm: "belum", blum: "belum",
+  tdk: "tidak", tp: "tapi", dgn: "dengan",
+  akau: "aku", aq: "aku", gw: "aku", gue: "aku",
+  kmu: "kamu", km: "kamu",
+  edhith: "edith", edit: "edith",
+  untok: "untuk", utk: "untuk", nti: "nanti", skrg: "sekarang"
+};
+const KATA_BUANG = new Set(["dong", "nih", "deh", "sih", "kok", "ya", "ah", "eh", "tuh", "loh", "lho"]);
+function rapikan(asli) {
+  let kata = asli
+    .toLowerCase()
+    .replace(/[?!.,]+$/, "")
+    .replace(/(.)\1{2,}/g, "$1$1") // "bangeeet" -> "bangeet"
+    .split(/\s+/)
+    .map((k) => GANTI_KATA[k] || k)
+    .filter((k) => !KATA_BUANG.has(k));
+  return kata.join(" ").trim();
+}
+
+// Tebakan maksud kalau kata kunci tidak cocok persis. Dipakai sebelum AI, hanya saat sesi L.
+function tebakMaksud(p) {
+  const opsi = [];
+  if (/(tugas|kerja|kerjaan|pr\b)/.test(p)) opsi.push(["Lihat daftar tugas", "daftar tugas"]);
+  if (/(ingat|simpen|simpan|catat)/.test(p)) opsi.push(["Lihat yang kuingat", "apa yang kamu ingat"]);
+  if (/(cuaca|hujan|panas|langit)/.test(p)) opsi.push(["Cek cuaca", "cuaca Jakarta"]);
+  if (/(terjemah|translate|inggris|artinya)/.test(p)) opsi.push(["Buka penerjemah", "terjemah"]);
+  if (/(waktu|jam berapa)/.test(p)) opsi.push(["Lihat jam", "jam"]);
+  return opsi;
+}
+
+async function jawab(asli) {
+  const p = rapikan(asli);
+  let m;
+  if (sesi === "L") {
+    const khusus = khususL(p, asli.toLowerCase());
+    if (khusus !== undefined) return khusus;
+  }
+  if ((m = asli.match(/^(?:namaku|nama ?ku|nama saya)\s+(.+)/i))) {
+    data.nama = m[1].replace(/[.!]+$/, ""); simpan();
+    return "Salam kenal, " + data.nama + "!";
+  }
+  if (/^(halo|hai|hi|hallo)( edith)?$/.test(p))
+    return sapaan();
+  if (p === "siapa kamu" || p === "kamu siapa") return "Aku Edith, asisten pribadimu.";
+  if (p === "siapa aku" || p === "aku siapa") return data.nama ? "Kamu " + data.nama + "." : "Aku belum tahu. Siapa namamu?";
+  if ((m = asli.match(/^ingat\s+(.+)/i))) { data.ingatan.push(m[1]); simpan(); return "Sudah kusimpan, L."; }
+  if (p === "apa yang kamu ingat") return data.ingatan.length ? "Ini yang kuingat, L:\n" + data.ingatan.map((x, i) => (i + 1) + ". " + x).join("\n") : "Belum ada yang kusimpan, L.";
+  if (p === "daftar tugas") return data.tugas.map((t, i) => (i + 1) + ". " + t).join("\n") || "Belum ada tugas, L.";
+  if ((m = p.match(/^selesai (\d+)$/))) {
+    if (m[1] < 1 || m[1] > data.tugas.length) return "Nomor itu tidak ada, L. Cek daftarnya dulu, ya.";
+    const [t] = data.tugas.splice(m[1] - 1, 1); simpan();
+    return data.tugas.length ? "Bagus, L. Satu beres: " + t + "." : "Semua tugas beres, L. Kamu boleh santai.";
+  }
+  if ((m = asli.match(/^tugas\s+(.+)/i))) { data.tugas.push(m[1]); simpan(); return data.tugas.length > 7 ? "Sudah kucatat, L. Lumayan banyak, mulai dari yang paling mudah saja." : "Sudah kucatat, L."; }
+  if (p === "jam") return "Sekarang jam " + new Date().toLocaleTimeString("id-ID");
+  if (p === "tanggal") return new Date().toLocaleDateString("id-ID", { dateStyle: "full" });
+  if ((m = p.match(/^timer (\d+) (detik|menit|jam)$/))) return timer(+m[1], m[2]);
+  if ((m = p.match(/^hitung (.+)/))) return hitung(m[1]);
+  if ((m = p.match(/^cuaca(?: di)? (.+)/))) return cuaca(m[1]);
+  if (p === "status")
+    return "Laporan:\n" + (navigator.onLine ? "Online" : "Offline") + "\nTugas: " + data.tugas.length +
+      "\nIngatan: " + data.ingatan.length + "\nAI: " + (kunci() ? "kunci terpasang" : "belum dipasang");
+  if (/^(tolong )?(buka|bukain|bukakan) /.test(p) || /^(senter|telepon|telp|sms|wa|peta|lokasiku|baterai|kamera) /.test(p) || ["senter", "baterai", "kamera", "lokasiku", "apa ini", "tutup kamera"].includes(p))
+    return "Itu bagian Ella, L. Panggil dia, ya.";
+  if ((m = asli.match(/^cari\s+(.+)/i))) { buka("Cari " + m[1], cariGoogle(m[1])); return "Ini hasil pencariannya."; }
+  if (p === "bantuan") return BANTUAN;
+  if (p === "rencana") return RENCANA;
+  // Belum punya nama: jawaban pendek dianggap nama
+  if (!data.nama && p && p.split(" ").length <= 2 && !["ya", "tidak"].includes(p)) {
+    data.nama = asli.replace(/[.!]+$/, ""); simpan();
+    return "Salam kenal, " + data.nama + "! Ketik bantuan untuk lihat kemampuanku.";
+  }
+  if (sesi === "L") {
+    const tebak = tebakMaksud(p);
+    if (tebak.length) {
+      tebak.push(["Bukan, cari di internet", "cari " + asli]);
+      setTimeout(() => tombolPilihan(tebak), 0);
+      return "Maksudmu yang mana, L?";
+    }
+  }
+  return tanyaAI(asli);
+}
+
+// ---------- PIN dan mode tamu ----------
+let sesi = "nama", pinBaru = "";
+const simpananBaca = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const simpananTulis = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+// Hanya menyamarkan PIN, bukan pengaman yang kuat
+function samar(t) { let n = 5381; for (const c of "edith" + t) n = (n * 33 + c.charCodeAt(0)) >>> 0; return String(n); }
+
+function tahapMasuk(tahap, pesan) {
+  sesi = tahap;
+  const pakaiPin = tahap === "buat" || tahap === "ulangi" || tahap === "pin";
+  teks.type = pakaiPin ? "password" : "text";
+  teks.inputMode = pakaiPin ? "numeric" : "text";
+  document.body.classList.toggle("terkunci", tahap !== "L" && tahap !== "tamu");
+  if (pesan) balas(pesan);
+}
+function kunciLayar() {
+  chat.textContent = ""; teks.value = ""; mode = null; tanya = null;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  document.body.classList.remove("dengar", "bicara");
+  inti.classList.remove("aktif");
+  tahapMasuk("nama", "Halo. Boleh tahu siapa namamu?");
+}
+function bukaL(pesan) {
+  data.nama = "L"; simpan();
+  simpananTulis("edith-salah", "0");
+  tahapMasuk("L", pesan);
+}
+function masuk(isi) {
+  const rahasia = sesi !== "nama";
+  elemen("div", rahasia ? "••••" : isi, "saya");
+  if (/^lupa pin$/i.test(isi)) {
+    if (!confirm("Atur ulang PIN? Ingatan, tugas, dan kunci AI ikut TERHAPUS.")) return balas("Baik, tidak ada yang diubah.");
+    ["edith", "edith-kunci", "edith-pin", "edith-salah", "edith-jeda"].forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+    data = { nama: "", ingatan: [], tugas: [] };
+    return kunciLayar();
+  }
+  if (sesi === "nama") {
+    if (!/^(aku |saya )?l[.!]?$/i.test(isi))
+      return tahapMasuk("tamu", "Selamat datang. Anda masuk sebagai tamu. Ketik bantuan untuk melihat fitur tamu.");
+    const sisa = Number(simpananBaca("edith-jeda")) - Date.now();
+    if (sisa > 0) return balas("Kita jeda dulu, ya. Coba lagi " + Math.ceil(sisa / 1000) + " detik lagi.");
+    return simpananBaca("edith-pin") ? tahapMasuk("pin", "Masukkan PIN dulu, ya.") : tahapMasuk("buat", "Buat PIN Edith (4-6 angka).");
+  }
+  if (sesi === "buat") {
+    if (!/^\d{4,6}$/.test(isi)) return balas("PIN harus 4-6 angka.");
+    pinBaru = isi;
+    return tahapMasuk("ulangi", "Ketik sekali lagi PIN-nya.");
+  }
+  if (sesi === "ulangi") {
+    if (isi !== pinBaru) return tahapMasuk("buat", "Tidak sama. Buat lagi PIN-nya.");
+    simpananTulis("edith-pin", samar(isi));
+    pinBaru = "";
+    return bukaL("PIN tersimpan. " + sapaan());
+  }
+  if (samar(isi) === simpananBaca("edith-pin")) return bukaL(sapaan());
+  const salah = Number(simpananBaca("edith-salah")) + 1;
+  if (salah >= 3) {
+    simpananTulis("edith-salah", "0"); simpananTulis("edith-jeda", Date.now() + 60000);
+    return tahapMasuk("nama", "Kita jeda 1 menit, ya.");
+  }
+  simpananTulis("edith-salah", salah);
+  return balas("PIN-nya belum cocok.");
+}
+// Tamu hanya boleh perintah yang tidak menyentuh data L
+function bolehTamu(isi) {
+  return mode !== null || /^(halo|hai|siapa kamu|kamu siapa|jam|tanggal|bantuan|bersihkan|terjemah|penerjemah|hitung .+|cuaca .+|cari .+)[?!.]*$/i.test(isi);
+}
+// Terkunci lagi kalau ditinggal lebih dari 1 menit
+let pergi = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) pergi = Date.now();
+  else if (pergi && Date.now() - pergi > 60000) kunciLayar();
+});
+
+async function proses(isi) {
+  isi = isi.trim();
+  if (!isi) return;
+  if (sesi !== "L" && sesi !== "tamu") return masuk(isi);
+  if (/^kunci$/i.test(isi)) return kunciLayar();
+  if (sesi === "tamu") {
+    if (!bolehTamu(isi)) { elemen("div", isi, "saya"); return balas("Maaf, itu tidak tersedia untuk tamu."); }
+    if (/^bantuan$/i.test(isi)) { elemen("div", isi, "saya"); return balas("Fitur tamu: halo, jam, tanggal, hitung, cuaca, terjemah, cari, kunci."); }
+    if (/^(halo|hai)[?!.]*$/i.test(isi)) { elemen("div", isi, "saya"); return balas("Halo. Ada yang bisa saya bantu?"); }
+  }
+  if (/^pasang kunci$/i.test(isi)) {
+    const k = prompt("Tempel API key Gemini di sini:");
+    if (k) { try { localStorage.setItem("edith-kunci", k.trim()); } catch (e) {} balas("Kunci tersimpan di HP ini."); }
+    return;
+  }
+  if (/^hapus kunci$/i.test(isi)) {
+    try { localStorage.removeItem("edith-kunci"); } catch (e) {}
+    return balas("Kunci sudah dihapus.");
+  }
+  if (/^bersihkan$/i.test(isi)) { chat.textContent = ""; mode = null; return; }
+  if (await modeTerjemah(isi)) return;
+  elemen("div", isi, "saya");
+  const hasil = await jawab(isi);
+  if (hasil) balas(hasil);
+}
+
+// ---------- Tombol ----------
+$("form").addEventListener("submit", (e) => { e.preventDefault(); const t = teks.value; teks.value = ""; proses(t); });
+$("suara").onclick = () => {
+  bersuara = !bersuara;
+  document.body.classList.toggle("suara", bersuara);
+  if (!bersuara && window.speechSynthesis) { speechSynthesis.cancel(); inti.classList.remove("aktif"); document.body.classList.remove("bicara"); }
+};
+function dengar(bahasa) {
+  const Dengar = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Dengar) return balas("Mikrofon tidak didukung di sini. Coba di Chrome.");
+  const r = new Dengar();
+  r.lang = bahasa;
+  r.onstart = () => { inti.classList.add("aktif"); document.body.classList.add("dengar"); };
+  r.onend = () => { inti.classList.remove("aktif"); document.body.classList.remove("dengar"); };
+  r.onresult = (e) => proses(e.results[0][0].transcript);
+  r.onerror = (e) => balas("Mikrofon gagal: " + e.error);
+  try { r.start(); } catch (err) { balas("Mikrofon gagal dibuka."); }
+}
+// Saat mode Inggris ke Indonesia, mikrofon mendengar bahasa Inggris
+$("mik").onclick = () => dengar(mode === "id" ? "en-US" : "id-ID");
+["kunci", "bantuan", "terjemah", "status", "daftar tugas", "rencana", "bersihkan"].forEach((x) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = x; b.onclick = () => proses(x);
+  $("pintas").appendChild(b);
+});
+for (let n = 0; n < 31; n++) {
+  const g = document.createElement("i");
+  g.style.animationDelay = -(n * 137 % 700) + "ms";
+  $("gelombang").appendChild(g);
+}
+function detak() {
+  $("waktu").textContent = new Date().toLocaleTimeString("id-ID");
+  $("sinyal").textContent = navigator.onLine ? "● ONLINE" : "○ OFFLINE";
+}
+setInterval(detak, 1000); detak();
+kunciLayar();
+</script>
+</body>
+</html>
